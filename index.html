@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加拿大零售大盘经营诊断 · 折扣换增长，毛利被谁吃掉了？</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#050B16; --panel:#0C1A2E; --panel2:#0F2038; --line:#1B3350;
+    --ink:#E8F1FA; --sub:#8AA2BE; --muted:#5F7A98;
+    --cyan:#22D3EE; --blue:#3B82F6; --amber:#FBBF24; --green:#34D399; --red:#F87171; --pink:#F472B6;
+  }
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(1000px 500px at 90% 0%, rgba(59,130,246,.12), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:26px 30px 34px;
+  }
+  .wrap{max-width:1620px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
+         padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+  .kicker{font-size:12px;letter-spacing:2.4px;color:var(--cyan);text-transform:uppercase}
+  h1{font-size:30px;font-weight:700;letter-spacing:.5px;line-height:1.25;margin-top:6px}
+  h1 em{font-style:normal;color:var(--red)}
+  .sub{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.6}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:999px;
+        padding:5px 11px;background:rgba(15,32,56,.7)}
+  .chip b{color:var(--ink);font-weight:600}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:14px}
+  .kpi{position:relative;background:linear-gradient(160deg,var(--panel2),var(--panel));
+       border:1px solid var(--line);border-radius:14px;padding:16px 18px 15px;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cyan)}
+  .kpi.warn::before{background:var(--red)}
+  .kpi.gold::before{background:var(--amber)}
+  .kpi .lab{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px}
+  .kpi .val{font-size:31px;font-weight:700;letter-spacing:-.5px;margin-top:9px;
+            font-variant-numeric:tabular-nums;line-height:1.05}
+  .kpi .val small{font-size:14px;font-weight:600;color:var(--sub);margin-left:3px}
+  .kpi .foot{font-size:11.5px;color:var(--muted);margin-top:8px}
+  .up{color:var(--green)} .down{color:var(--red)}
+
+  /* ---------- grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+  .card{background:linear-gradient(170deg,rgba(15,32,56,.92),rgba(12,26,46,.92));
+        border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px}
+  .card h3{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3 i{width:6px;height:6px;border-radius:50%;background:var(--cyan);display:inline-block}
+  .card h3 span{font-size:11.5px;color:var(--muted);font-weight:400}
+  .chart{width:100%;height:268px;margin-top:6px}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.75;margin-top:8px;
+        border-left:2px solid rgba(34,211,238,.35);padding-left:10px}
+  .note b{color:var(--ink)}
+  .note .hi{color:var(--amber)}
+  .note .bad{color:var(--red)}
+  .span8{grid-column:span 8} .span4{grid-column:span 4} .span6{grid-column:span 6}
+
+  /* ---------- insights ---------- */
+  .sec-title{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+  .sec-title h2{font-size:17px;font-weight:700}
+  .sec-title .ln{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .ins{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .ins .item{background:rgba(15,32,56,.72);border:1px solid var(--line);border-radius:12px;
+             padding:14px 16px 13px;position:relative}
+  .ins .num{position:absolute;right:14px;top:10px;font-size:22px;font-weight:800;
+            color:rgba(34,211,238,.16);font-variant-numeric:tabular-nums}
+  .ins h4{font-size:13.5px;font-weight:600;color:var(--ink);padding-right:34px;line-height:1.45}
+  .ins p{font-size:12.5px;color:var(--sub);line-height:1.75;margin-top:7px}
+  .ins p b{color:var(--amber)} .ins p .bad{color:var(--red)} .ins p .good{color:var(--green)}
+
+  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);
+         font-size:11.5px;color:var(--muted);line-height:1.9;display:flex;
+         justify-content:space-between;gap:20px;flex-wrap:wrap}
+  @media (max-width:1180px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .span8,.span4,.span6{grid-column:span 12}
+    .ins{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand"><span class="dot"></span><span class="kicker">Retail Performance Review</span></div>
+      <h1>加拿大零售大盘 4 年复盘：销售额涨回来了，<em>毛利率却跌到最低</em></h1>
+      <div class="sub">8,399 条订单明细 · 5,496 张订单 · 795 个客户 · 2009-01 至 2012-09 · 币种 CAD</div>
+    </div>
+    <div class="meta">
+      <div class="chip">核心冲突：<b>增长与利润背离</b></div>
+      <div class="chip">数据：<b>Global Superstore</b></div>
+      <div class="chip">口径：<b>单条 SQL 计算后内嵌</b></div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card span8">
+      <h3><i></i>销售额与毛利率走势 <span>双轴 · 48 个月</span></h3>
+      <div class="chart" id="c1"></div>
+      <div class="note" id="n1"></div>
+    </div>
+
+    <div class="card span4">
+      <h3><i></i>折扣阶梯上的毛利率 <span>按明细折扣分档</span></h3>
+      <div class="chart" id="c2"></div>
+      <div class="note" id="n2"></div>
+    </div>
+
+    <div class="card span4">
+      <h3><i></i>发货方式：谁在赚，谁在赔 <span>渠道结构</span></h3>
+      <div class="chart" id="c3"></div>
+      <div class="note" id="n3"></div>
+    </div>
+
+    <div class="card span4">
+      <h3><i></i>三大品类销售额占比 <span>环形 · 附毛利率</span></h3>
+      <div class="chart" id="c4"></div>
+      <div class="note" id="n4"></div>
+    </div>
+
+    <div class="card span4">
+      <h3><i></i>区域 × 品类毛利率热力 <span>8 区域 × 3 品类</span></h3>
+      <div class="chart" id="c5"></div>
+      <div class="note" id="n5"></div>
+    </div>
+  </section>
+
+  <div class="sec-title"><h2>六条核心业务洞察</h2><div class="ln"></div></div>
+  <section class="ins" id="ins"></section>
+
+  <footer>
+    <div>
+      数据源：Global Superstore 公开样本（Kaggle / Tableau 同源数据集，加拿大市场子集，8,399 行 × 21 列）·
+      分析链路：CSV → SQLite → SQL（视图 + 8 段查询）→ 结果 JSON 内嵌本页，无外部数据请求，断网也能看。
+    </div>
+    <div>
+      <b style="color:#8AA2BE">口径说明</b>：毛利率 = 利润 ÷ 销售额；"转化率"因数据集不含流量/会话字段无法真实计算，
+      本页以"亏损明细占比"替代，不编造数据。
+    </div>
+  </footer>
+</div>
+
+<script>
+const DATA = {"meta": {"dataset": "Global Superstore · 加拿大市场", "period": "2009-01-01 ~ 2012-09-09", "rows": 8399, "currency": "CAD"}, "kpi": {"sales": 14915601.0, "orders": 5496, "aov": 2714.0, "margin": 10.2, "lossShare": 50.8, "customers": 795, "profit": 1521768.0, "avgDiscount": 4.97, "leadDays": 2.0, "lossRows": 4264, "lossSum": -1102503.0, "gainSum": 2624271.0}, "monthly": [{"ym": "2009-01", "sales": 516303.0, "profit": 62326.0, "margin_pct": 12.07, "orders": 133}, {"ym": "2009-02", "sales": 332481.0, "profit": 30423.0, "margin_pct": 9.15, "orders": 101}, {"ym": "2009-03", "sales": 411629.0, "profit": 22803.0, "margin_pct": 5.54, "orders": 124}, {"ym": "2009-04", "sales": 393276.0, "profit": 39133.0, "margin_pct": 9.95, "orders": 118}, {"ym": "2009-05", "sales": 230146.0, "profit": 18035.0, "margin_pct": 7.84, "orders": 119}, {"ym": "2009-06", "sales": 263456.0, "profit": 34641.0, "margin_pct": 13.15, "orders": 105}, {"ym": "2009-07", "sales": 380504.0, "profit": 41749.0, "margin_pct": 10.97, "orders": 120}, {"ym": "2009-08", "sales": 329755.0, "profit": 14683.0, "margin_pct": 4.45, "orders": 127}, {"ym": "2009-09", "sales": 325292.0, "profit": 46652.0, "margin_pct": 14.34, "orders": 123}, {"ym": "2009-10", "sales": 361555.0, "profit": 55228.0, "margin_pct": 15.28, "orders": 100}, {"ym": "2009-11", "sales": 248933.0, "profit": 16222.0, "margin_pct": 6.52, "orders": 106}, {"ym": "2009-12", "sales": 415809.0, "profit": 52644.0, "margin_pct": 12.66, "orders": 118}, {"ym": "2010-01", "sales": 336527.0, "profit": 48177.0, "margin_pct": 14.32, "orders": 108}, {"ym": "2010-02", "sales": 271581.0, "profit": 25999.0, "margin_pct": 9.57, "orders": 109}, {"ym": "2010-03", "sales": 217808.0, "profit": 1117.0, "margin_pct": 0.51, "orders": 110}, {"ym": "2010-04", "sales": 266969.0, "profit": 17307.0, "margin_pct": 6.48, "orders": 95}, {"ym": "2010-05", "sales": 283534.0, "profit": 42637.0, "margin_pct": 15.04, "orders": 129}, {"ym": "2010-06", "sales": 293081.0, "profit": 36130.0, "margin_pct": 12.33, "orders": 108}, {"ym": "2010-07", "sales": 229885.0, "profit": 15918.0, "margin_pct": 6.92, "orders": 109}, {"ym": "2010-08", "sales": 207937.0, "profit": 21863.0, "margin_pct": 10.51, "orders": 125}, {"ym": "2010-09", "sales": 418343.0, "profit": 50023.0, "margin_pct": 11.96, "orders": 134}, {"ym": "2010-10", "sales": 365252.0, "profit": 48597.0, "margin_pct": 13.3, "orders": 121}, {"ym": "2010-11", "sales": 290670.0, "profit": 23345.0, "margin_pct": 8.03, "orders": 113}, {"ym": "2010-12", "sales": 368094.0, "profit": 32759.0, "margin_pct": 8.9, "orders": 132}, {"ym": "2011-01", "sales": 251467.0, "profit": 17705.0, "margin_pct": 7.04, "orders": 96}, {"ym": "2011-02", "sales": 299890.0, "profit": 20849.0, "margin_pct": 6.95, "orders": 111}, {"ym": "2011-03", "sales": 296036.0, "profit": 43244.0, "margin_pct": 14.61, "orders": 107}, {"ym": "2011-04", "sales": 288213.0, "profit": 36106.0, "margin_pct": 12.53, "orders": 110}, {"ym": "2011-05", "sales": 262628.0, "profit": 25585.0, "margin_pct": 9.74, "orders": 118}, {"ym": "2011-06", "sales": 197741.0, "profit": 17478.0, "margin_pct": 8.84, "orders": 105}, {"ym": "2011-07", "sales": 287905.0, "profit": 36904.0, "margin_pct": 12.82, "orders": 118}, {"ym": "2011-08", "sales": 274578.0, "profit": 24379.0, "margin_pct": 8.88, "orders": 104}, {"ym": "2011-09", "sales": 276050.0, "profit": 33098.0, "margin_pct": 11.99, "orders": 116}, {"ym": "2011-10", "sales": 305660.0, "profit": 49054.0, "margin_pct": 16.05, "orders": 113}, {"ym": "2011-11", "sales": 367769.0, "profit": 39560.0, "margin_pct": 10.76, "orders": 102}, {"ym": "2011-12", "sales": 328877.0, "profit": 37494.0, "margin_pct": 11.4, "orders": 117}, {"ym": "2012-01", "sales": 340627.0, "profit": 43313.0, "margin_pct": 12.72, "orders": 111}, {"ym": "2012-02", "sales": 276132.0, "profit": 25158.0, "margin_pct": 9.11, "orders": 108}, {"ym": "2012-03", "sales": 348208.0, "profit": 37636.0, "margin_pct": 10.81, "orders": 136}, {"ym": "2012-04", "sales": 268025.0, "profit": 31361.0, "margin_pct": 11.7, "orders": 126}, {"ym": "2012-05", "sales": 384588.0, "profit": 29371.0, "margin_pct": 7.64, "orders": 129}, {"ym": "2012-06", "sales": 276581.0, "profit": 30454.0, "margin_pct": 11.01, "orders": 103}, {"ym": "2012-07", "sales": 242810.0, "profit": 26394.0, "margin_pct": 10.87, "orders": 111}, {"ym": "2012-08", "sales": 302745.0, "profit": 13661.0, "margin_pct": 4.51, "orders": 125}, {"ym": "2012-09", "sales": 318272.0, "profit": 34580.0, "margin_pct": 10.86, "orders": 123}, {"ym": "2012-10", "sales": 351247.0, "profit": 21138.0, "margin_pct": 6.02, "orders": 133}, {"ym": "2012-11", "sales": 256020.0, "profit": 27543.0, "margin_pct": 10.76, "orders": 91}, {"ym": "2012-12", "sales": 354709.0, "profit": 21293.0, "margin_pct": 6.0, "orders": 96}], "discount": [{"discount_band": "0%", "lines": 756, "sales": 1493748.0, "profit": 188189.0, "margin_pct": 12.6, "loss_pct": 46.3}, {"discount_band": "0-5%", "lines": 3906, "sales": 6932777.0, "profit": 828183.0, "margin_pct": 11.95, "loss_pct": 48.3}, {"discount_band": "5-10%", "lines": 3732, "sales": 6486808.0, "profit": 505880.0, "margin_pct": 7.8, "loss_pct": 54.2}, {"discount_band": "10%+", "lines": 5, "sales": 2268.0, "profit": -484.0, "margin_pct": -21.34, "loss_pct": 80.0}], "shipmode": [{"rn": 1, "ship_mode": "Regular Air", "sales": 7506303.0, "profit": 1104693.0, "margin_pct": 14.72, "orders": 4541, "sales_share": 50.3}, {"rn": 2, "ship_mode": "Delivery Truck", "sales": 6224879.0, "profit": 269645.0, "margin_pct": 4.33, "orders": 1081, "sales_share": 41.7}, {"rn": 3, "ship_mode": "Express Air", "sales": 1184419.0, "profit": 147430.0, "margin_pct": 12.45, "orders": 931, "sales_share": 7.9}], "category": [{"category": "Technology", "sales": 5984248.0, "profit": 886314.0, "margin_pct": 14.81, "sales_share": 40.1}, {"category": "Furniture", "sales": 5178591.0, "profit": 117433.0, "margin_pct": 2.27, "sales_share": 34.7}, {"category": "Office Supplies", "sales": 3752762.0, "profit": 518021.0, "margin_pct": 13.8, "sales_share": 25.2}], "regionCat": [{"region": "Atlantic", "category": "Technology", "sales": 827057.0, "margin_pct": 18.94, "rk_in_region": 1}, {"region": "Atlantic", "category": "Furniture", "sales": 708727.0, "margin_pct": 2.17, "rk_in_region": 2}, {"region": "Atlantic", "category": "Office Supplies", "sales": 478464.0, "margin_pct": 14.0, "rk_in_region": 3}, {"region": "Northwest Territories", "category": "Technology", "sales": 301160.0, "margin_pct": 18.66, "rk_in_region": 1}, {"region": "Northwest Territories", "category": "Furniture", "sales": 282838.0, "margin_pct": 2.63, "rk_in_region": 2}, {"region": "Northwest Territories", "category": "Office Supplies", "sales": 216849.0, "margin_pct": 17.06, "rk_in_region": 3}, {"region": "Nunavut", "category": "Furniture", "sales": 43546.0, "margin_pct": 7.99, "rk_in_region": 1}, {"region": "Nunavut", "category": "Office Supplies", "sales": 38615.0, "margin_pct": -8.09, "rk_in_region": 2}, {"region": "Nunavut", "category": "Technology", "sales": 34215.0, "margin_pct": 7.27, "rk_in_region": 3}, {"region": "Ontario", "category": "Furniture", "sales": 1109618.0, "margin_pct": 1.79, "rk_in_region": 1}, {"region": "Ontario", "category": "Technology", "sales": 1026164.0, "margin_pct": 16.93, "rk_in_region": 2}, {"region": "Ontario", "category": "Office Supplies", "sales": 927431.0, "margin_pct": 16.52, "rk_in_region": 3}, {"region": "Prarie", "category": "Technology", "sales": 1198023.0, "margin_pct": 17.31, "rk_in_region": 1}, {"region": "Prarie", "category": "Furniture", "sales": 919191.0, "margin_pct": 3.32, "rk_in_region": 2}, {"region": "Prarie", "category": "Office Supplies", "sales": 720090.0, "margin_pct": 11.56, "rk_in_region": 3}, {"region": "Quebec", "category": "Furniture", "sales": 605784.0, "margin_pct": -0.13, "rk_in_region": 1}, {"region": "Quebec", "category": "Technology", "sales": 552588.0, "margin_pct": 17.77, "rk_in_region": 2}, {"region": "Quebec", "category": "Office Supplies", "sales": 351823.0, "margin_pct": 12.22, "rk_in_region": 3}, {"region": "West", "category": "Technology", "sales": 1627049.0, "margin_pct": 9.18, "rk_in_region": 1}, {"region": "West", "category": "Furniture", "sales": 1172989.0, "margin_pct": 2.64, "rk_in_region": 2}, {"region": "West", "category": "Office Supplies", "sales": 797511.0, "margin_pct": 14.63, "rk_in_region": 3}, {"region": "Yukon", "category": "Technology", "sales": 417991.0, "margin_pct": 10.1, "rk_in_region": 1}, {"region": "Yukon", "category": "Furniture", "sales": 335898.0, "margin_pct": 3.14, "rk_in_region": 2}, {"region": "Yukon", "category": "Office Supplies", "sales": 221978.0, "margin_pct": 9.49, "rk_in_region": 3}], "worstSub": [{"category": "Furniture", "sub_category": "Tables", "sales": 1896008.0, "profit": -99063.0, "margin_pct": -5.22, "worst_rank": 1}, {"category": "Furniture", "sub_category": "Bookcases", "sales": 822652.0, "profit": -33582.0, "margin_pct": -4.08, "worst_rank": 2}, {"category": "Office Supplies", "sub_category": "Scissors, Rulers and Trimmers", "sales": 80996.0, "profit": -7799.0, "margin_pct": -9.63, "worst_rank": 1}, {"category": "Office Supplies", "sub_category": "Rubber Bands", "sales": 15007.0, "profit": -103.0, "margin_pct": -0.69, "worst_rank": 2}, {"category": "Office Supplies", "sub_category": "Storage & Organization", "sales": 1070183.0, "profit": 6664.0, "margin_pct": 0.62, "worst_rank": 3}, {"category": "Office Supplies", "sub_category": "Pens & Art Supplies", "sales": 167107.0, "profit": 7565.0, "margin_pct": 4.53, "worst_rank": 4}, {"category": "Office Supplies", "sub_category": "Labels", "sales": 38982.0, "profit": 13677.0, "margin_pct": 35.09, "worst_rank": 5}, {"category": "Office Supplies", "sub_category": "Paper", "sales": 446453.0, "profit": 45263.0, "margin_pct": 10.14, "worst_rank": 6}, {"category": "Office Supplies", "sub_category": "Envelopes", "sales": 174086.0, "profit": 48183.0, "margin_pct": 27.68, "worst_rank": 7}, {"category": "Technology", "sub_category": "Computer Peripherals", "sales": 795876.0, "profit": 94287.0, "margin_pct": 11.85, "worst_rank": 1}], "repeat": {"customers": 795, "one_timer": 11, "repeat_cust": 784, "repeat_rate": 98.6}, "regionTotals": [{"region": "West", "sales": 3597549.0, "profit": 297009.0, "margin_pct": 8.26, "orders": 1330}, {"region": "Ontario", "sales": 3063212.0, "profit": 346869.0, "margin_pct": 11.32, "orders": 1235}, {"region": "Prarie", "sales": 2837305.0, "profit": 321160.0, "margin_pct": 11.32, "orders": 1148}, {"region": "Atlantic", "sales": 2014248.0, "profit": 238961.0, "margin_pct": 11.86, "orders": 748}, {"region": "Quebec", "sales": 1510195.0, "profit": 140427.0, "margin_pct": 9.3, "orders": 587}, {"region": "Yukon", "sales": 975867.0, "profit": 73849.0, "margin_pct": 7.57, "orders": 396}, {"region": "Northwest Territories", "sales": 800847.0, "profit": 100653.0, "margin_pct": 12.57, "orders": 269}, {"region": "Nunavut", "sales": 116376.0, "profit": 2841.0, "margin_pct": 2.44, "orders": 56}], "diagnosis": [{"dim": "发货方式", "bucket": "Regular Air", "sales": 7506303.0, "margin_pct": 14.72}, {"dim": "发货方式", "bucket": "Delivery Truck", "sales": 6224879.0, "margin_pct": 4.33}, {"dim": "发货方式", "bucket": "Express Air", "sales": 1184419.0, "margin_pct": 12.45}, {"dim": "品类", "bucket": "Technology", "sales": 5984248.0, "margin_pct": 14.81}, {"dim": "品类", "bucket": "Furniture", "sales": 5178591.0, "margin_pct": 2.27}, {"dim": "品类", "bucket": "Office Supplies", "sales": 3752762.0, "margin_pct": 13.8}, {"dim": "折扣", "bucket": "0-5%", "sales": 6932777.0, "margin_pct": 11.95}, {"dim": "折扣", "bucket": "5-10%", "sales": 6486808.0, "margin_pct": 7.8}, {"dim": "折扣", "bucket": "0%", "sales": 1493748.0, "margin_pct": 12.6}, {"dim": "折扣", "bucket": "10%+", "sales": 2268.0, "margin_pct": -21.34}], "yearly": [{"year": "2009", "sales": 4209139.0, "profit": 434539.0, "orders": 1394, "margin": 10.32}, {"year": "2010", "sales": 3549681.0, "profit": 363872.0, "orders": 1393, "margin": 10.25}, {"year": "2011", "sales": 3436814.0, "profit": 381456.0, "orders": 1317, "margin": 11.1}, {"year": "2012", "sales": 3719964.0, "profit": 341902.0, "orders": 1392, "margin": 9.19}]};
+const F = n => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : Math.round(n));
+const money = n => 'C$' + Math.round(n).toLocaleString();
+const pct = n => (n > 0 ? '+' : '') + n.toFixed(2);
+
+/* ---------------- KPI ---------------- */
+const k = DATA.kpi;
+const Y = DATA.yearly, last = Y[Y.length - 1], prev = Y[Y.length - 2];
+const growth = (last.sales / prev.sales - 1) * 100;
+const dMargin = last.margin - prev.margin;
+const cards = [
+  {lab: '总销售额', val: 'C$' + F(k.sales), foot: `${DATA.meta.rows.toLocaleString()} 条明细 · ${DATA.meta.currency}`, cls: ''},
+  {lab: '订单数', val: k.orders.toLocaleString(), foot: `覆盖 ${k.customers} 个客户`, cls: ''},
+  {lab: '客单价', val: 'C$' + Math.round(k.aov).toLocaleString(), foot: `平均折扣 ${k.avgDiscount}%`, cls: 'gold'},
+  {lab: '毛利率', val: k.margin.toFixed(2) + '<small>%</small>', foot: `利润 C$${F(k.profit)}`, cls: 'warn'},
+  {lab: '亏损明细占比', val: k.lossShare.toFixed(1) + '<small>%</small>', foot: '近一半明细在贴钱卖', cls: 'warn'}
+];
+document.getElementById('kpis').innerHTML = cards.map(c => `
+  <div class="kpi ${c.cls}">
+    <div class="lab">${c.lab}</div>
+    <div class="val">${c.val}</div>
+    <div class="foot">${c.foot}</div>
+  </div>`).join('');
+
+/* ---------------- 1. 趋势 ---------------- */
+const months = DATA.monthly.map(d => d.ym);
+const sales = DATA.monthly.map(d => d.sales);
+const margins = DATA.monthly.map(d => d.margin_pct);
+const c1 = echarts.init(document.getElementById('c1'));
+c1.setOption({
+  backgroundColor: 'transparent',
+  grid: {left: 58, right: 52, top: 34, bottom: 34},
+  tooltip: {trigger: 'axis', backgroundColor: 'rgba(8,20,35,.95)', borderColor: '#1B3350',
+    textStyle: {color: '#E8F1FA', fontSize: 12},
+    formatter: p => {
+      const i = p[0].dataIndex;
+      return `<b>${months[i]}</b><br/>销售额 C$${Math.round(sales[i]).toLocaleString()}<br/>毛利率 ${margins[i]}%`;
+    }},
+  legend: {data: ['销售额', '毛利率'], left: 46, top: 2, itemGap: 16, textStyle: {color: '#8AA2BE', fontSize: 11},
+    itemWidth: 14, itemHeight: 8},
+  xAxis: {type: 'category', data: months, boundaryGap: false,
+    axisLine: {lineStyle: {color: '#1B3350'}}, axisLabel: {color: '#5F7A98', fontSize: 10.5, interval: 5},
+    axisTick: {show: false}},
+  yAxis: [
+    {type: 'value',
+      splitLine: {lineStyle: {color: 'rgba(27,51,80,.55)'}}, axisLabel: {color: '#5F7A98', fontSize: 10.5,
+      formatter: v => (v / 1e6).toFixed(1) + 'M'}},
+    {type: 'value',
+      splitLine: {show: false}, axisLabel: {color: '#5F7A98', fontSize: 10.5, formatter: '{value}%'}}
+  ],
+  series: [
+    {name: '销售额', type: 'line', smooth: true, symbol: 'none', data: sales,
+      lineStyle: {width: 2.6, color: '#22D3EE'},
+      areaStyle: {color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        {offset: 0, color: 'rgba(34,211,238,.45)'}, {offset: 1, color: 'rgba(34,211,238,0)'}])}},
+    {name: '毛利率', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 4,
+      data: margins, lineStyle: {width: 1.9, color: '#FBBF24', type: 'dashed'},
+      itemStyle: {color: '#FBBF24'}}
+  ]
+});
+
+/* ---------------- 2. 折扣梯度 ---------------- */
+const dBand = DATA.discount.map(d => d.discount_band);
+const dSales = DATA.discount.map(d => d.sales);
+const dMarg = DATA.discount.map(d => d.margin_pct);
+const c2 = echarts.init(document.getElementById('c2'));
+c2.setOption({
+  backgroundColor: 'transparent',
+  grid: {left: 52, right: 46, top: 30, bottom: 30},
+  tooltip: {trigger: 'axis', backgroundColor: 'rgba(8,20,35,.95)', borderColor: '#1B3350',
+    textStyle: {color: '#E8F1FA', fontSize: 12},
+    formatter: p => `<b>折扣 ${dBand[p[0].dataIndex]}</b><br/>销售额 C$${Math.round(dSales[p[0].dataIndex]).toLocaleString()}<br/>毛利率 ${dMarg[p[0].dataIndex]}%`},
+  xAxis: {type: 'category', data: dBand, axisLine: {lineStyle: {color: '#1B3350'}},
+    axisLabel: {color: '#5F7A98', fontSize: 10.5}, axisTick: {show: false}},
+  yAxis: [
+    {type: 'value', splitLine: {lineStyle: {color: 'rgba(27,51,80,.55)'}},
+      axisLabel: {color: '#5F7A98', fontSize: 10.5, formatter: v => (v / 1e6).toFixed(1) + 'M'}},
+    {type: 'value', splitLine: {show: false},
+      axisLabel: {color: '#5F7A98', fontSize: 10.5, formatter: '{value}%'}}
+  ],
+  series: [
+    {type: 'bar', data: dSales, barWidth: '46%',
+      itemStyle: {borderRadius: [5, 5, 0, 0],
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          {offset: 0, color: '#3B82F6'}, {offset: 1, color: 'rgba(59,130,246,.25)'}])}},
+    {type: 'line', yAxisIndex: 1, data: dMarg, smooth: true, symbol: 'circle', symbolSize: 7,
+      lineStyle: {width: 2, color: '#F87171'}, itemStyle: {color: '#F87171'}}
+  ]
+});
+
+/* ---------------- 3. 发货方式 ---------------- */
+const sm = DATA.shipmode.map(d => d.ship_mode);
+const smS = DATA.shipmode.map(d => d.sales);
+const smM = DATA.shipmode.map(d => d.margin_pct);
+const c3 = echarts.init(document.getElementById('c3'));
+c3.setOption({
+  backgroundColor: 'transparent',
+  grid: {left: 52, right: 46, top: 30, bottom: 42},
+  tooltip: {trigger: 'axis', backgroundColor: 'rgba(8,20,35,.95)', borderColor: '#1B3350',
+    textStyle: {color: '#E8F1FA', fontSize: 12},
+    formatter: p => `<b>${sm[p[0].dataIndex]}</b><br/>销售额 C$${Math.round(smS[p[0].dataIndex]).toLocaleString()}<br/>毛利率 ${smM[p[0].dataIndex]}%`},
+  xAxis: {type: 'category', data: sm, axisLine: {lineStyle: {color: '#1B3350'}},
+    axisLabel: {color: '#5F7A98', fontSize: 10.5, interval: 0}, axisTick: {show: false}},
+  yAxis: [
+    {type: 'value', splitLine: {lineStyle: {color: 'rgba(27,51,80,.55)'}},
+      axisLabel: {color: '#5F7A98', fontSize: 10.5, formatter: v => (v / 1e6).toFixed(1) + 'M'}},
+    {type: 'value', splitLine: {show: false},
+      axisLabel: {color: '#5F7A98', fontSize: 10.5, formatter: '{value}%'}}
+  ],
+  series: [
+    {type: 'bar', data: smS, barWidth: '42%',
+      itemStyle: {borderRadius: [5, 5, 0, 0],
+        color: p => (smM[p.dataIndex] < 6
+          ? new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#F87171'}, {offset: 1, color: 'rgba(248,113,113,.22)'}])
+          : new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#A78BFA'}, {offset: 1, color: 'rgba(167,139,250,.22)'}]))}},
+    {type: 'line', yAxisIndex: 1, data: smM, smooth: true, symbol: 'circle', symbolSize: 7,
+      lineStyle: {width: 2, color: '#34D399'}, itemStyle: {color: '#34D399'}}
+  ]
+});
+
+/* ---------------- 4. 品类环形 ---------------- */
+const c4 = echarts.init(document.getElementById('c4'));
+c4.setOption({
+  backgroundColor: 'transparent',
+  tooltip: {trigger: 'item', backgroundColor: 'rgba(8,20,35,.95)', borderColor: '#1B3350',
+    textStyle: {color: '#E8F1FA', fontSize: 12},
+    formatter: p => `<b>${p.name}</b><br/>销售额 C$${Math.round(p.value).toLocaleString()}（${p.percent}%）<br/>毛利率 ${DATA.category[p.dataIndex].margin_pct}%`},
+  legend: {bottom: 2, textStyle: {color: '#8AA2BE', fontSize: 11}, itemWidth: 12, itemHeight: 8},
+  series: [{
+    type: 'pie', radius: ['52%', '74%'], center: ['50%', '44%'], avoidLabelOverlap: true,
+    itemStyle: {borderColor: '#050B16', borderWidth: 3},
+    label: {color: '#C7D8EA', fontSize: 11, formatter: p => `${p.percent}%`},
+    labelLine: {lineStyle: {color: '#1B3350'}},
+    data: DATA.category.map((d, i) => ({
+      name: d.category, value: d.sales,
+      itemStyle: {color: ['#22D3EE', '#F472B6', '#FBBF24'][i]}
+    }))
+  }],
+  graphic: [{
+    type: 'text', left: 'center', top: '36%',
+    style: {text: 'C$' + F(k.sales), fill: '#E8F1FA', fontSize: 20, fontWeight: 700, textAlign: 'center'}
+  }, {
+    type: 'text', left: 'center', top: '46%',
+    style: {text: '总销售额', fill: '#5F7A98', fontSize: 11, textAlign: 'center'}
+  }]
+});
+
+/* ---------------- 5. 区域 × 品类热力 ---------------- */
+const regions = [...new Set(DATA.regionCat.map(d => d.region))];
+const cats = [...new Set(DATA.regionCat.map(d => d.category))];
+const heat = DATA.regionCat.map(d => [cats.indexOf(d.category), regions.indexOf(d.region), d.margin_pct]);
+const c5 = echarts.init(document.getElementById('c5'));
+c5.setOption({
+  backgroundColor: 'transparent',
+  grid: {left: 136, right: 14, top: 12, bottom: 58},
+  tooltip: {backgroundColor: 'rgba(8,20,35,.95)', borderColor: '#1B3350',
+    textStyle: {color: '#E8F1FA', fontSize: 12},
+    formatter: p => `<b>${regions[p.value[1]]} · ${cats[p.value[0]]}</b><br/>毛利率 ${p.value[2]}%`},
+  xAxis: {type: 'category', data: cats, splitArea: {show: true},
+    axisLine: {lineStyle: {color: '#1B3350'}}, axisLabel: {color: '#8AA2BE', fontSize: 10.5},
+    axisTick: {show: false}},
+  yAxis: {type: 'category', data: regions.map(r => r === 'Northwest Territories' ? 'NW Territories' : r), splitArea: {show: true},
+    axisLine: {lineStyle: {color: '#1B3350'}}, axisLabel: {color: '#8AA2BE', fontSize: 10},
+    axisTick: {show: false}},
+  visualMap: {min: -5, max: 18, calculable: true, orient: 'horizontal', left: 'center', bottom: 4,
+    itemWidth: 10, itemHeight: 70, textStyle: {color: '#5F7A98', fontSize: 10},
+    inRange: {color: ['#7F1D1D', '#F87171', '#1E3A5F', '#34D399', '#0F766E']}},
+  series: [{
+    type: 'heatmap', data: heat,
+    label: {show: true, color: '#E8F1FA', fontSize: 10, formatter: p => p.value[2] + '%'},
+    itemStyle: {borderColor: '#050B16', borderWidth: 2},
+    emphasis: {itemStyle: {shadowBlur: 8, shadowColor: 'rgba(34,211,238,.5)'}}
+  }]
+});
+
+/* ---------------- 文字解读 ---------------- */
+const lowM = Math.min(...margins), lowI = margins.indexOf(lowM);
+document.getElementById('n1').innerHTML =
+  `四年里销售额在 <b>C$3.44M ~ C$4.21M</b> 之间横盘，<b>2012 年回升 ${growth.toFixed(1)}%</b>，` +
+  `但毛利率从 ${prev.margin}% 掉到 <span class="bad">${last.margin}%（${dMargin.toFixed(2)}pp）</span>，为四年最低。` +
+  `最低点出现在 <b>${months[lowI]}</b>（${lowM}%）。<span class="hi">规模回来了，质量没有。</span>`;
+
+const d0 = DATA.discount;
+document.getElementById('n2').innerHTML =
+  `折扣从 0 抬到 10%，毛利率从 <b>${d0[0].margin_pct}%</b> 一路掉到 <span class="bad">${d0[d0.length - 1].margin_pct}%</span>。` +
+  `<b>5-10% 这一档</b>吃掉 C$${(d0[2].sales / 1e6).toFixed(2)}M 销售额，只留下 ${d0[2].margin_pct}% 毛利——` +
+  `这是全盘最大的“低效成交区”。<span class="hi">折扣不是杠杆，是成本。</span>` +
+  `<br><span style="color:#5F7A98">注：10%+ 这一档只有 5 条明细，样本极少，仅作趋势参考。</span>`;
+
+const s0 = DATA.shipmode;
+const worst = [...s0].sort((a, b) => a.margin_pct - b.margin_pct)[0];
+const best = [...s0].sort((a, b) => b.margin_pct - a.margin_pct)[0];
+document.getElementById('n3').innerHTML =
+  `<b>${worst.ship_mode}</b>承担 ${worst.sales_share}% 销售额，毛利率只有 <span class="bad">${worst.margin_pct}%</span>；` +
+  `而 ${best.ship_mode} 是 ${best.margin_pct}%，<b>相差 ${(best.margin_pct - worst.margin_pct).toFixed(1)}pp</b>。` +
+  `大件走陆运本身没错，错在运费没有转嫁出去。`;
+
+const c0 = DATA.category;
+const furn = c0.find(d => d.category === 'Furniture');
+document.getElementById('n4').innerHTML =
+  `${c0[0].category} 卖得最多（${c0[0].sales_share}%，毛利 ${c0[0].margin_pct}%），` +
+  `但 <b>${furn.category}</b> 占 ${furn.sales_share}% 销售额、毛利只有 <span class="bad">${furn.margin_pct}%</span>。` +
+  `品类结构没法改，能改的是这两个品类的定价与折扣。`;
+
+const rBest = [...DATA.regionCat].sort((a, b) => b.margin_pct - a.margin_pct)[0];
+const rWorst = [...DATA.regionCat].sort((a, b) => a.margin_pct - b.margin_pct)[0];
+document.getElementById('n5').innerHTML =
+  `同一品类在不同区域能差出十几个点：最好的是 <b>${rBest.region}·${rBest.category}（${rBest.margin_pct}%）</b>，` +
+  `最差的是 <span class="bad">${rWorst.region}·${rWorst.category}（${rWorst.margin_pct}%）</span>。` +
+  `区域定价与折扣权限没有统一口径，是差距的直接来源。`;
+
+/* ---------------- 洞察 ---------------- */
+const ins = [{"t": "增长是花钱买来的：销售额 +8.2%，毛利率却创四年新低", "d": "2012 年销售额回到 C$3.72M（同比 +8.2%），毛利率从 11.10% 掉到 <b>9.19%</b>（-1.91pp）。四个年度里，只有 2011 年是“既增又赚”，其余三年都在用折扣换规模。"}, {"t": "折扣 5-10% 是全盘最大的低效成交区", "d": "0% 折扣时毛利率 12.60%，0-5% 是 11.95%，一到 <b>5-10%</b> 就掉到 7.80%——而这一档承载了 C$6.49M 销售额（占全盘 43%）。一旦跨进更高的折扣档，毛利立刻掉 4 个点。"}, {"t": "50.8% 的明细行在亏钱，把利润砍掉了 42%", "d": "4264 行明细毛利为负，合计亏 <b class=\"bad\">C$1,102,503</b>；赚钱的明细合计 C$2,624,271，扣完只剩 C$1,521,768。亏损不是个别订单，是结构性的——说明折扣权限和底价管理同时失效。"}, {"t": "陆运是隐形漏斗：41.7% 的销售额只留下 4.33% 毛利", "d": "Delivery Truck 贡献 C$6.22M 销售额，毛利率 4.33%；Regular Air 是 14.72%，相差 <b>10.4pp</b>。大件走陆运合理，问题是运费成本没有进入报价，等于每单倒贴物流。"}, {"t": "家具是规模陷阱：34.7% 的销售额，只有 2.27% 的毛利", "d": "Furniture 卖了 C$5.18M、毛利 2.27%；其中 Tables 亏 <b class=\"bad\">C$-99,063</b>、Bookcases 亏 C$-33,582。这两个子类单独看都在“放血”，靠 Technology 的 14.81% 毛利率在补。"}, {"t": "同一品类换个区域，毛利率差 11.7 个点", "d": "Technology 在 Atlantic 是 18.94%，在 Nunavut 只有 7.27%。区域折扣权限没有统一口径；整体看 West 大盘最大（C$3.60M）但毛利仅 8.26%，低于 Ontario 的 11.32%。"}, {"t": "不是拉新问题：98.6% 的客户都复购过", "d": "795 个客户里 784 个下过 2 单以上，复购率 98.6%。客户基本盘很稳，所以提润的抓手不在“多拉客”，而在“每单的折扣、品类与运费结构”。"}];
+document.getElementById('ins').innerHTML = ins.map((t, i) => `
+  <div class="item"><div class="num">${String(i + 1).padStart(2, '0')}</div>
+    <h4>${t.t}</h4><p>${t.d}</p></div>`).join('');
+
+/* ---------------- resize ---------------- */
+const charts = [c1, c2, c3, c4, c5];
+window.addEventListener('resize', () => charts.forEach(c => c.resize()));
+</script>
+</body>
+</html>
